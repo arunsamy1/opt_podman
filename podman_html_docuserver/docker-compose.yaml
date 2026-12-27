@@ -1,0 +1,32 @@
+services:
+  apache:
+    image: my-notes-web:01
+    container_name: my-notes-web
+    # Lets the apache user (uid 100, gid 101) read the mounted key with rootless Podman
+    userns_mode: "keep-id:uid=100,gid=101"
+    ports:
+      - "7377:7377"
+    volumes:
+      - /docuserver/www:/web/apache-2.4/htdocs/localhost:ro
+      - ./my-notes-web_p01/ssl/my-notes-web.crt:/web/apache-2.4/conf/my-notes-web_p01/ssl/my-notes-web.crt:ro
+      - ./my-notes-web_p01/ssl/my-notes-web.key:/web/apache-2.4/conf/my-notes-web_p01/ssl/my-notes-web.key:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fk", "https://localhost:7377/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+          cpus: "0.5"
+
+networks:
+  default:
+    name: docuserver-net
+
+# podman-compose: userns_mode cannot be used inside a pod
+x-podman:
+  in_pod: false
